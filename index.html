@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Collections Intelligence Command Centre — Paytm · Tarana Bansal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+/* ── TOKENS ─────────────────────────────────────────────── */
+:root {
+  --navy:    #0D1B4B;
+  --dkblue:  #1A3A6B;
+  --blue:    #2563EB;
+  --ltblue:  #DBEAFE;
+  --gold:    #C9A84C;
+  --green:   #059669;
+  --ltgreen: #D1FAE5;
+  --amber:   #D97706;
+  --ltamb:   #FEF3C7;
+  --red:     #DC2626;
+  --ltred:   #FEE2E2;
+  --bg:      #F0F2F8;
+  --surface: #FFFFFF;
+  --surf2:   #F8F9FC;
+  --border:  #E2E6F0;
+  --txt:     #1A2340;
+  --txt2:    #4B5A7A;
+  --txt3:    #8A96B0;
+  --mono:    'Courier New', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+
+/* ── SIDEBAR ────────────────────────────────────────────── */
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:var(--navy);flex-shrink:0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+.sb-logo{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.sb-brand{font-size:13px;font-weight:700;color:#fff;letter-spacing:.3px}
+.sb-sub{font-size:10px;color:#7A90C0;margin-top:3px;line-height:1.4}
+.sb-nav{padding:12px 0;flex:1;overflow-y:auto}
+.nav-section{font-size:9px;font-weight:600;color:#4A6090;letter-spacing:1px;text-transform:uppercase;padding:10px 18px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;transition:all .15s;color:#8A9CC0;font-size:12px;font-weight:500;border-left:3px solid transparent}
+.nav-item:hover{background:rgba(255,255,255,0.05);color:#C8D4F0}
+.nav-item.active{background:rgba(37,99,235,0.2);color:#fff;border-left-color:var(--blue)}
+.nav-icon{font-size:15px;width:18px;text-align:center}
+.sb-footer{padding:14px 18px;border-top:1px solid rgba(255,255,255,0.06)}
+.sb-meta{font-size:9px;color:#4A6090;line-height:1.6}
+
+/* ── MAIN ───────────────────────────────────────────────── */
+.main{flex:1;overflow-x:hidden;min-width:0}
+.page{display:none;padding:24px 28px 40px;min-height:100vh}
+.page.active{display:block}
+
+/* ── PAGE HEADER ────────────────────────────────────────── */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:22px;gap:12px;flex-wrap:wrap}
+.ph-left h1{font-size:20px;font-weight:700;color:var(--navy);letter-spacing:-.3px}
+.ph-left p{font-size:12px;color:var(--txt2);margin-top:3px}
+.ph-right{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:500;background:var(--ltblue);color:var(--dkblue)}
+.chip.gold{background:#FEF9E7;color:#92400E}
+.chip.green{background:var(--ltgreen);color:#065F46}
+
+/* ── KPI STRIP ──────────────────────────────────────────── */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent,var(--blue))}
+.kpi-label{font-size:10px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.kpi-val{font-size:24px;font-weight:700;color:var(--navy);line-height:1}
+.kpi-delta{font-size:11px;margin-top:5px;display:flex;align-items:center;gap:4px}
+.up{color:var(--green)}.dn{color:var(--red)}.am{color:var(--amber)}.bl{color:var(--blue)}
+
+/* ── CARD ───────────────────────────────────────────────── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+.card-header{margin-bottom:14px}
+.card-title{font-size:13px;font-weight:600;color:var(--navy)}
+.card-sub{font-size:11px;color:var(--txt3);margin-top:2px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+
+/* ── TABLES ─────────────────────────────────────────────── */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:10px;font-weight:600;color:var(--txt3);text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid var(--border);color:var(--txt)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surf2)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600}
+.bg{background:var(--ltgreen);color:#065F46}
+.bb{background:var(--ltblue);color:var(--dkblue)}
+.ba{background:var(--ltamb);color:#92400E}
+.br{background:var(--ltred);color:#991B1B}
+.bna{background:#F0F0F0;color:#666}
+
+/* ── INSIGHT BOX ────────────────────────────────────────── */
+.insight{background:var(--ltblue);border-left:4px solid var(--blue);border-radius:0 8px 8px 0;padding:12px 16px;margin-top:14px;font-size:12px;color:var(--dkblue);line-height:1.7}
+.insight strong{color:var(--navy)}
+.insight.gold{background:var(--ltamb);border-left-color:var(--amber);color:#78350F}
+.insight.green{background:var(--ltgreen);border-left-color:var(--green);color:#065F46}
+.insight.red{background:var(--ltred);border-left-color:var(--red);color:#991B1B}
+
+/* ── HEATMAP CELL ───────────────────────────────────────── */
+.hm{padding:7px 10px;border-radius:4px;font-size:11px;font-weight:600;text-align:center}
+
+/* ── PROGRESS BAR ───────────────────────────────────────── */
+.pbar-wrap{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:3px;transition:width .4s}
+
+/* ── BEFORE / AFTER ─────────────────────────────────────── */
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;border-radius:8px;overflow:hidden;border:1px solid var(--border);margin-bottom:14px}
+.ba-col{padding:16px 18px}
+.ba-col.before{background:#FFF5F5}
+.ba-col.after{background:#F0FDF4;border-left:1px solid var(--border)}
+.ba-head{font-size:11px;font-weight:700;margin-bottom:10px}
+.ba-item{font-size:11px;color:var(--txt2);margin-bottom:6px;display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+
+/* ── SLIDER ─────────────────────────────────────────────── */
+.slider-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.slider-label{font-size:12px;color:var(--txt2);min-width:180px}
+.slider-val{font-size:12px;font-weight:600;min-width:60px;text-align:right;color:var(--navy)}
+input[type=range]{flex:1;accent-color:var(--blue)}
+
+/* ── SIM RESULTS ────────────────────────────────────────── */
+.sim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.sim-cell{background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center}
+.sim-v{font-size:20px;font-weight:700}
+.sim-l{font-size:10px;color:var(--txt3);margin-top:3px;text-transform:uppercase;letter-spacing:.4px}
+
+/* ── EMAIL DEMO ─────────────────────────────────────────── */
+.email-box{background:#1E2A3A;border-radius:8px;padding:16px;font-family:var(--mono);font-size:11px;color:#A8C0D8;line-height:1.8;min-height:140px;white-space:pre-wrap;margin-top:12px}
+.email-subj{color:#7DD3FC;font-weight:bold}
+.email-to{color:#86EFAC}
+
+/* ── VBA BOX ────────────────────────────────────────────── */
+.vba-box{background:#0F1923;border-radius:8px;padding:16px;font-family:var(--mono);font-size:11px;color:#64748B;line-height:1.9;min-height:120px;white-space:pre-wrap;margin-top:12px}
+
+/* ── ROI BARS ───────────────────────────────────────────── */
+.roi-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.roi-label{font-size:11px;color:var(--txt2);min-width:220px}
+.roi-bar-bg{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.roi-bar-fill{height:100%;border-radius:4px}
+.roi-val{font-size:11px;font-weight:600;color:var(--navy);min-width:44px;text-align:right}
+
+/* ── NAV BUTTON (mobile) ────────────────────────────────── */
+.mob-nav{display:none}
+
+/* ── SCROLLBAR ──────────────────────────────────────────── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* ── CANVAS ─────────────────────────────────────────────── */
+canvas{max-width:100%}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .mob-nav{display:flex;overflow-x:auto;background:var(--navy);padding:8px 12px;gap:8px;position:sticky;top:0;z-index:100}
+  .mob-btn{padding:6px 12px;border-radius:6px;background:rgba(255,255,255,0.1);color:#fff;border:none;font-size:11px;cursor:pointer;white-space:nowrap}
+  .mob-btn.active{background:var(--blue)}
+  .g2,.g3,.g4{grid-template-columns:1fr}
+  .page{padding:16px}
+  .sim-grid{grid-template-columns:1fr 1fr}
+  .ba-grid{grid-template-columns:1fr}
+  .slider-label{min-width:120px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-brand">Collections Intelligence</div>
+    <div class="sb-sub">Paytm · Revenue Assurance<br>Tarana Bansal · P2513070</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="nav-section">Analytics</div>
+    <div class="nav-item active" onclick="goTo('overview')"><span class="nav-icon">🏠</span>Executive Overview</div>
+    <div class="nav-item" onclick="goTo('ageing')"><span class="nav-icon">📊</span>Ageing Deep Dive</div>
+    <div class="nav-item" onclick="goTo('eta')"><span class="nav-icon">🎯</span>ETA vs Collections</div>
+    <div class="nav-item" onclick="goTo('dso')"><span class="nav-icon">📈</span>DSO & PDD Analysis</div>
+    <div class="nav-section">Tools</div>
+    <div class="nav-item" onclick="goTo('simulator')"><span class="nav-icon">⚙️</span>WC Simulator</div>
+    <div class="nav-item" onclick="goTo('automation')"><span class="nav-icon">⚡</span>Automation Demo</div>
+  </nav>
+  <div class="sb-footer">
+    <div class="sb-meta">Great Lakes Institute of Management<br>PGDM 2025–27 · Finance & Analytics<br>Summer Internship · Paytm · 2026</div>
+  </div>
+</aside>
+
+<!-- ══ MOBILE NAV ════════════════════════════════════════════════════ -->
+<div class="mob-nav">
+  <button class="mob-btn active" onclick="goTo('overview')">Overview</button>
+  <button class="mob-btn" onclick="goTo('ageing')">Ageing</button>
+  <button class="mob-btn" onclick="goTo('eta')">ETA</button>
+  <button class="mob-btn" onclick="goTo('dso')">DSO/PDD</button>
+  <button class="mob-btn" onclick="goTo('simulator')">Simulator</button>
+  <button class="mob-btn" onclick="goTo('automation')">Automation</button>
+</div>
+
+<!-- ══ MAIN ══════════════════════════════════════════════════════════ -->
+<main class="main">
+
+
+<!-- ══ PAGE 1: EXECUTIVE OVERVIEW ═══════════════════════════════════ -->
+<section class="page active" id="page-overview">
+  <div class="ph">
+    <div class="ph-left">
+      <h1>Executive Overview</h1>
+      <p>Revenue Assurance & Collections · FY 2025–26 · All Onus Verticals</p>
+    </div>
+    <div class="ph-right">
+      <span class="chip gold">Mar'26 Snapshot</span>
+      <span class="chip green">GL: Matched ✓</span>
+    </div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi" style="--accent:var(--blue)">
+      <div class="kpi-label">Total Debtors</div>
+      <div class="kpi-val">₹4.1 Cr</div>
+      <div class="kpi-delta dn">↓ ₹0.6 Cr MoM</div>
+    </div>
+    <div class="kpi" style="--accent:var(--red)">
+      <div class="kpi-label">PDD Exposure</div>
+      <div class="kpi-val">₹1.3 Cr</div>
+      <div class="kpi-delta dn">↓ ₹1.3 Cr MoM</div>
+    </div>
+    <div class="kpi" style="--accent:var(--amber)">
+      <div class="kpi-label">Overall DSO</div>
+      <div class="kpi-val">54 Days</div>
+      <div class="kpi-delta am">↑ 1d vs Feb'26</div>
+    </div>
+    <div class="kpi" style="--accent:var(--red)">
+      <div class="kpi-label">&gt;90 Days Dues</div>
+      <div class="kpi-val">₹1.9 Cr</div>
+      <div class="kpi-delta up">↓ ₹1.2 Cr MoM</div>
+    </div>
+    <div class="kpi" style="--accent:var(--green)">
+      <div class="kpi-label">Collections Mar'26</div>
+      <div class="kpi-val">₹1.8 Cr</div>
+      <div class="kpi-delta up">1.22× monthly billing</div>
+    </div>
+    <div class="kpi" style="--accent:var(--green)">
+      <div class="kpi-label">GL Reconciliation</div>
+      <div class="kpi-val" style="font-size:16px;color:var(--green);margin-top:4px">✓ MATCHED</div>
+      <div class="kpi-delta bl">₹4.7 Cr confirmed</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Outstanding vs Collected by Vertical</div>
+        <div class="card-sub">₹ Crores · Mar'26 · click bars to highlight</div>
+      </div>
+      <canvas id="c-ov-bar" height="200"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Ageing Bucket Distribution</div>
+        <div class="card-sub">Share of total outstanding · ₹4.1 Cr</div>
+      </div>
+      <canvas id="c-ov-donut" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Monthly Collections Trend — ETA Committed vs Actual Collected vs Outstanding</div>
+      <div class="card-sub">₹ Crores · Oct'25 – Mar'26 · Q3–Q4 FY26</div>
+    </div>
+    <canvas id="c-ov-trend" height="180"></canvas>
+  </div>
+
+  <div class="insight">
+    <strong>Executive Insight · Mar'26:</strong> Collections of ₹1.8 Cr represent a 1.22× coverage ratio — billings are being collected at a rate exceeding new invoicing, a positive working capital signal. DSO nudged up 1 day MoM (53→54), warranting monitoring but not intervention. The ₹1.2 Cr reduction in &gt;90-day dues reflects the impact of structured ETA governance and automated escalation introduced this period. GL reconciliation confirmed matched — the reported debtors figure is fully accounted for at the transaction level.
+  </div>
+</section>
+
+<!-- ══ PAGE 2: AGEING DEEP DIVE ══════════════════════════════════════ -->
+<section class="page" id="page-ageing">
+  <div class="ph">
+    <div class="ph-left">
+      <h1>Ageing Deep Dive</h1>
+      <p>Bucket analysis, heatmap, migration and risk concentration · Mar'26</p>
+    </div>
+    <div class="ph-right">
+      <span class="chip">₹4.1 Cr total book</span>
+      <span class="chip" style="background:var(--ltred);color:#991B1B">46% at risk (&gt;90d)</span>
+    </div>
+  </div>
+
+  <div class="g4">
+    <div class="kpi" style="--accent:var(--green)"><div class="kpi-label">0–30 Days</div><div class="kpi-val">₹1.15 Cr</div><div class="kpi-delta up">28% of book</div></div>
+    <div class="kpi" style="--accent:var(--blue)"><div class="kpi-label">31–90 Days</div><div class="kpi-val">₹1.07 Cr</div><div class="kpi-delta bl">26% of book</div></div>
+    <div class="kpi" style="--accent:var(--amber)"><div class="kpi-label">91–180 Days</div><div class="kpi-val">₹0.82 Cr</div><div class="kpi-delta am">20% — monitor</div></div>
+    <div class="kpi" style="--accent:var(--red)"><div class="kpi-label">&gt;180 Days</div><div class="kpi-val">₹1.06 Cr</div><div class="kpi-delta dn">26% — high risk</div></div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Bucket Migration — Feb vs Mar'26</div><div class="card-sub">₹ Crores · which buckets grew adversely?</div></div>
+      <canvas id="c-ag-mig" height="200"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">POD Lead Exposure</div><div class="card-sub">Top leads by total outstanding · ₹ Crores</div></div>
+      <canvas id="c-ag-lead" height="200"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Ageing Heatmap — Vertical × Bucket</div><div class="card-sub">Intensity = ₹ concentration · darker = higher risk · values in ₹ Crores</div></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Vertical</th><th>0–30d</th><th>31–60d</th><th>61–90d</th><th>91–180d</th><th>&gt;180d</th><th>Total</th><th>Risk</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Advertising</strong></td>
+            <td><div class="hm" style="background:#DBEAFE;color:#1e40af">0.52</div></td>
+            <td><div class="hm" style="background:#93C5FD;color:#1e3a8a">0.48</div></td>
+            <td><div class="hm" style="background:#BFDBFE;color:#1e40af">0.18</div></td>
+            <td><div class="hm" style="background:#FCA5A5;color:#7f1d1d">0.41</div></td>
+            <td><div class="hm" style="background:#DC2626;color:#fff">0.51</div></td>
+            <td><strong>2.10</strong></td><td><span class="badge br">High</span></td></tr>
+          <tr><td><strong>FMCG (all PODs)</strong></td>
+            <td><div class="hm" style="background:#DBEAFE;color:#1e40af">0.38</div></td>
+            <td><div class="hm" style="background:#BFDBFE;color:#1e40af">0.22</div></td>
+            <td><div class="hm" style="background:#BFDBFE;color:#1e40af">0.19</div></td>
+            <td><div class="hm" style="background:#FDE68A;color:#78350f">0.28</div></td>
+            <td><div class="hm" style="background:#FCA5A5;color:#7f1d1d">0.33</div></td>
+            <td><strong>1.40</strong></td><td><span class="badge ba">Medium</span></td></tr>
+          <tr><td><strong>D2C POD</strong></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.21</div></td>
+            <td><div class="hm" style="background:#DBEAFE;color:#1e40af">0.14</div></td>
+            <td><div class="hm" style="background:#DBEAFE;color:#1e40af">0.12</div></td>
+            <td><div class="hm" style="background:#FDE68A;color:#78350f">0.21</div></td>
+            <td><div class="hm" style="background:#FCA5A5;color:#7f1d1d">0.22</div></td>
+            <td><strong>0.90</strong></td><td><span class="badge ba">Medium</span></td></tr>
+          <tr><td><strong>Cashback</strong></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.04</div></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.06</div></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.08</div></td>
+            <td><div class="hm" style="background:#FDE68A;color:#78350f">0.14</div></td>
+            <td><div class="hm" style="background:#FDE68A;color:#78350f">0.18</div></td>
+            <td><strong>0.50</strong></td><td><span class="badge ba">Monitor</span></td></tr>
+          <tr><td><strong>Govt &amp; Telco</strong></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.00</div></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.04</div></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.05</div></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.11</div></td>
+            <td><div class="hm" style="background:#D1FAE5;color:#065f46">0.10</div></td>
+            <td><strong>0.30</strong></td><td><span class="badge bg">Low</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="insight"><strong>Heatmap Insight:</strong> Advertising dominates the &gt;180-day bucket at ₹0.51 Cr — 48% of that risk band despite being 51% of total book. This was the primary escalation target for the ETA governance framework. Govt &amp; Telco shows the model portfolio: concentration in &lt;90-day bands, minimal provisioning risk. Cashback's &gt;90-day balance is disproportionately large relative to its book size — a focused collection drive is the recommended intervention.</div>
+  </div>
+</section>
+
+<!-- ══ PAGE 3: ETA vs COLLECTIONS ═══════════════════════════════════ -->
+<section class="page" id="page-eta">
+  <div class="ph">
+    <div class="ph-left">
+      <h1>ETA vs Collections</h1>
+      <p>Expected Time of Arrival framework · May'26 cycle · 7 POD leads</p>
+    </div>
+    <div class="ph-right">
+      <span class="chip green">2 On Target</span>
+      <span class="chip">2 Near Target</span>
+      <span class="chip" style="background:var(--ltred);color:#991B1B">3 Below/Critical</span>
+    </div>
+  </div>
+
+  <div class="g4">
+    <div class="kpi" style="--accent:var(--blue)"><div class="kpi-label">ETA Committed</div><div class="kpi-val">₹86.2L</div><div class="kpi-delta bl">7 leads · May'26</div></div>
+    <div class="kpi" style="--accent:var(--green)"><div class="kpi-label">Collected</div><div class="kpi-val">₹81.1L</div><div class="kpi-delta up">94.1% overall</div></div>
+    <div class="kpi" style="--accent:var(--red)"><div class="kpi-label">Still to Collect</div><div class="kpi-val">₹5.1L</div><div class="kpi-delta dn">3 leads pending</div></div>
+    <div class="kpi" style="--accent:var(--green)"><div class="kpi-label">On/Over Target</div><div class="kpi-val">2 Leads</div><div class="kpi-delta up">AS · SK achieved</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">POD Lead Performance Tracker</div><div class="card-sub">Click any row to see the automated action triggered · May'26</div></div>
+    <div class="tbl-wrap">
+      <table id="eta-table">
+        <thead><tr><th>Lead</th><th>ETA Target</th><th>Collected</th><th>Pending</th><th>Achievement</th><th>Progress</th><th>Status</th><th>Auto-triggered Action</th></tr></thead>
+        <tbody id="eta-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Achievement Distribution</div><div class="card-sub">Leads by performance band · May'26</div></div>
+      <canvas id="c-eta-donut" height="200"></canvas>
+    </div>
+    <div class="card" id="eta-detail-card">
+      <div class="card-header"><div class="card-title">Lead Detail</div><div class="card-sub">Click any row above to see breakdown</div></div>
+      <div style="font-size:12px;color:var(--txt2);line-height:1.8;margin-top:8px">The ETA framework classifies each lead automatically and generates the appropriate stakeholder email — no manual drafting. Select a lead to see the exact automated response.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">ETA vs Collected — Visual Comparison by Lead</div><div class="card-sub">₹ Lakhs · bar colour reflects achievement band</div></div>
+    <canvas id="c-eta-bar" height="180"></canvas>
+  </div>
+
+  <div class="insight"><strong>Framework Impact:</strong> Before automation, this comparison required a 4-day manual cycle — downloading files from multiple sources, VLOOKUP across versions, updating Google Sheets, then manually drafting 4 different emails for different stakeholder groups. Now: collections are entered as received, the framework classifies all leads automatically, and one click generates all stakeholder communications. Estimated saving: ~30 hours per month.</div>
+</section>
+
+
+<!-- ══ PAGE 4: DSO & PDD ══════════════════════════════════════════════ -->
+<section class="page" id="page-dso">
+  <div class="ph">
+    <div class="ph-left"><h1>DSO & PDD Analysis</h1><p>Days Sales Outstanding trends and Provision for Doubtful Debts · FY26</p></div>
+    <div class="ph-right"><span class="chip">Overall DSO: 54d</span><span class="chip" style="background:var(--ltred);color:#991B1B">PDD: ₹1.3 Cr</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">DSO Trend — All Verticals · Q1–Q4 FY26</div><div class="card-sub">Days · lower = better cash conversion · note Advertising's dramatic improvement</div></div>
+    <canvas id="c-dso-trend" height="220"></canvas>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">DSO Snapshot · Mar'26</div><div class="card-sub">Benchmark line: 30-day target</div></div>
+      <canvas id="c-dso-snap" height="210"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">PDD ECL Rates by Ageing Band</div><div class="card-sub">Legal debtors vs Unbilled dues — provisioning cliff at 2 years</div></div>
+      <canvas id="c-pdd-bar" height="210"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">DSO × PDD Risk Matrix</div><div class="card-sub">Bubble size = ₹ outstanding · top-right = highest priority for governance intervention</div></div>
+    <canvas id="c-bubble" height="220"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">PDD Schedule — ECL Framework</div><div class="card-sub">Actual provision rates applied to outstanding balances · Mar'26</div></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Debtor Type</th><th>Ageing Band</th><th>ECL Rate</th><th>Outstanding (₹ Cr)</th><th>PDD Exposure (₹ Cr)</th><th>Action Required</th></tr></thead>
+        <tbody>
+          <tr><td>Legal Debtors</td><td>1–2 years</td><td><strong style="color:var(--amber)">70.8%</strong></td><td>0.45</td><td><strong>0.32</strong></td><td><span class="badge ba">Urgent recovery</span></td></tr>
+          <tr><td>Legal Debtors</td><td>2–3 years</td><td><strong style="color:var(--red)">100%</strong></td><td>0.28</td><td><strong>0.28</strong></td><td><span class="badge br">Legal review</span></td></tr>
+          <tr><td>Legal Debtors</td><td>&gt;3 years</td><td><strong style="color:var(--red)">100%</strong></td><td>0.12</td><td><strong>0.12</strong></td><td><span class="badge br">Write-off candidate</span></td></tr>
+          <tr><td>Unbilled Dues</td><td>Up to 1 year</td><td><strong style="color:var(--green)">1.8%</strong></td><td>1.85</td><td><strong>0.03</strong></td><td><span class="badge bg">Routine follow-up</span></td></tr>
+          <tr><td>Unbilled Dues</td><td>1–2 years</td><td><strong style="color:var(--amber)">24.1%</strong></td><td>0.62</td><td><strong>0.15</strong></td><td><span class="badge ba">Active ETA tracking</span></td></tr>
+          <tr><td>Unbilled Dues</td><td>2–3 years</td><td><strong style="color:var(--red)">72.2%</strong></td><td>0.38</td><td><strong>0.27</strong></td><td><span class="badge br">Escalation mandatory</span></td></tr>
+          <tr><td>Unbilled Dues</td><td>&gt;3 years</td><td><strong style="color:var(--red)">72.2%</strong></td><td>0.40</td><td><strong>0.29</strong></td><td><span class="badge br">Legal recourse</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="insight red"><strong>PDD Insight:</strong> The ECL framework creates a hard financial deadline — balances that cross 2 years move to 100% provisioning, making every rupee collected beyond that point a direct P&L recovery. This is the precise financial case for the ETA governance framework: preventing accounts from reaching the provisioning cliff through structured weekly tracking and automated escalation.</div>
+  </div>
+</section>
+
+<!-- ══ PAGE 5: WC SIMULATOR ══════════════════════════════════════════ -->
+<section class="page" id="page-simulator">
+  <div class="ph">
+    <div class="ph-left"><h1>Working Capital Simulator</h1><p>Adjust levers — all outputs recalculate live · based on Mar'26 actuals</p></div>
+    <div class="ph-right"><span class="chip gold">Interactive Model</span></div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Input Levers</div><div class="card-sub">Drag sliders to model different scenarios</div></div>
+      <div class="slider-row"><span class="slider-label">DSO reduction target (days)</span><input type="range" min="0" max="25" value="5" step="1" id="s-dso" oninput="runSim()"><span class="slider-val" id="sv-dso">5 days</span></div>
+      <div class="slider-row"><span class="slider-label">Monthly billing assumption (₹ Cr)</span><input type="range" min="0.5" max="5" value="1.5" step="0.1" id="s-bill" oninput="runSim()"><span class="slider-val" id="sv-bill">₹1.5 Cr</span></div>
+      <div class="slider-row"><span class="slider-label">Cost of capital (%)</span><input type="range" min="4" max="15" value="8" step="0.5" id="s-coc" oninput="runSim()"><span class="slider-val" id="sv-coc">8.0%</span></div>
+      <div class="slider-row"><span class="slider-label">PDD rate assumption (%)</span><input type="range" min="5" max="40" value="20" step="1" id="s-pdd" oninput="runSim()"><span class="slider-val" id="sv-pdd">20%</span></div>
+      <div class="slider-row"><span class="slider-label">Collection rate vs billing (%)</span><input type="range" min="60" max="140" value="122" step="1" id="s-coll" oninput="runSim()"><span class="slider-val" id="sv-coll">122%</span></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Scenario Outputs</div><div class="card-sub">Recalculates on every slider movement</div></div>
+      <div class="sim-grid">
+        <div class="sim-cell"><div class="sim-v up" id="out-freed">₹0.25 Cr</div><div class="sim-l">WC Freed</div></div>
+        <div class="sim-cell"><div class="sim-v bl" id="out-dso">49 days</div><div class="sim-l">New DSO</div></div>
+        <div class="sim-cell"><div class="sim-v up" id="out-save">₹4L / yr</div><div class="sim-l">Annual Saving</div></div>
+        <div class="sim-cell"><div class="sim-v dn" id="out-pdd">₹0.82 Cr</div><div class="sim-l">PDD Exposure</div></div>
+        <div class="sim-cell"><div class="sim-v" id="out-cov">1.22×</div><div class="sim-l">Coverage Ratio</div></div>
+        <div class="sim-cell"><div class="sim-v up" id="out-adv">₹1.27 Cr</div><div class="sim-l">Adv. WC Impact</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Scenario Comparison</div><div class="card-sub">Baseline vs modelled scenarios · ₹ Crores outstanding</div></div>
+    <canvas id="c-sim-bar" height="180"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Automation ROI — Hours Freed per Month</div><div class="card-sub">Verified against pre-automation baselines · ~80 hrs/month = 2 FTE-weeks</div></div>
+    <div style="margin-top:8px">
+      <div class="roi-row"><span class="roi-label">ETA framework (data assembly)</span><div class="roi-bar-bg"><div class="roi-bar-fill" style="width:100%;background:#2563EB"></div></div><span class="roi-val">~30 hrs</span></div>
+      <div class="roi-row"><span class="roi-label">Recovery notice automation</span><div class="roi-bar-bg"><div class="roi-bar-fill" style="width:83%;background:#059669"></div></div><span class="roi-val">~33 hrs</span></div>
+      <div class="roi-row"><span class="roi-label">ETA email automation</span><div class="roi-bar-bg"><div class="roi-bar-fill" style="width:27%;background:#D97706"></div></div><span class="roi-val">~8 hrs</span></div>
+      <div class="roi-row"><span class="roi-label">VBA remarks engine</span><div class="roi-bar-bg"><div class="roi-bar-fill" style="width:13%;background:#7C3AED"></div></div><span class="roi-val">~4 hrs</span></div>
+      <div class="roi-row"><span class="roi-label">Ticketing / coordination overhead</span><div class="roi-bar-bg"><div class="roi-bar-fill" style="width:17%;background:#0891B2"></div></div><span class="roi-val">~5 hrs</span></div>
+      <div class="roi-row" style="border-top:1px solid var(--border);padding-top:8px;margin-top:4px">
+        <span class="roi-label"><strong>Total freed per month</strong></span>
+        <div class="roi-bar-bg"><div class="roi-bar-fill" style="width:100%;background:var(--navy)"></div></div>
+        <span class="roi-val"><strong>~80 hrs</strong></span>
+      </div>
+    </div>
+    <div class="insight green"><strong>ROI Summary:</strong> ~80 hours freed per month ÷ 40-hour working week = 2 FTE-weeks per month. Annualised: ~960 hours, equivalent to freeing one full-time analyst for 6 months per year. These savings compound as the team's portfolio grows — the automation scales, the headcount requirement does not.</div>
+  </div>
+</section>
+
+<!-- ══ PAGE 6: AUTOMATION DEMO ═══════════════════════════════════════ -->
+<section class="page" id="page-automation">
+  <div class="ph">
+    <div class="ph-left"><h1>Automation Demo</h1><p>Live simulation of the email engine and VBA remarks tool built during the internship</p></div>
+    <div class="ph-right"><span class="chip gold">Interactive</span></div>
+  </div>
+
+  <div class="ba-grid">
+    <div class="ba-col before">
+      <div class="ba-head" style="color:#991B1B">⚠ Before Automation</div>
+      <div class="ba-item"><span style="color:#DC2626;font-size:13px">✗</span>4-day data assembly cycle (multi-source compile → VLOOKUP → update Google Sheets)</div>
+      <div class="ba-item"><span style="color:#DC2626;font-size:13px">✗</span>Manual email drafting for each stakeholder type, each cycle</div>
+      <div class="ba-item"><span style="color:#DC2626;font-size:13px">✗</span>4 hrs commentary writing for MIS every month</div>
+      <div class="ba-item"><span style="color:#DC2626;font-size:13px">✗</span>3 hrs per recovery notice × 40/quarter = 120 hrs quarterly</div>
+      <div class="ba-item"><span style="color:#DC2626;font-size:13px">✗</span>No task tracking; follow-ups lost in email threads</div>
+      <div style="margin-top:12px;font-size:12px;font-weight:700;color:#991B1B">~80+ hours/month consumed by process overhead</div>
+    </div>
+    <div class="ba-col after">
+      <div class="ba-head" style="color:#065F46">✓ After Automation</div>
+      <div class="ba-item"><span style="color:#059669;font-size:13px">✓</span>Collections entered as received — all analysis auto-refreshes immediately</div>
+      <div class="ba-item"><span style="color:#059669;font-size:13px">✓</span>One click → 4 email variants auto-generated, auto-addressed to right stakeholders</div>
+      <div class="ba-item"><span style="color:#059669;font-size:13px">✓</span>VBA button → full MIS commentary in under 1 minute</div>
+      <div class="ba-item"><span style="color:#059669;font-size:13px">✓</span>30 min per notice (SAP download remains manual — platform constraint)</div>
+      <div class="ba-item"><span style="color:#059669;font-size:13px">✓</span>Centralised ticketing with ETA breach alerts and role-based access</div>
+      <div style="margin-top:12px;font-size:12px;font-weight:700;color:#065F46">~80 hours/month freed → 2 FTE-weeks redirected to strategy</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">Email Engine — Live Simulation</div><div class="card-sub">Select a lead and email type → click Generate to see the auto-drafted email</div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+      <select id="sel-lead" style="flex:1;min-width:180px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--txt)">
+        <option value="AS">AS — 104% (On Target)</option>
+        <option value="SK">SK — 100% (On Target)</option>
+        <option value="AT">AT — 96% (Near Target)</option>
+        <option value="SS">SS — 97% (Near Target)</option>
+        <option value="DS">DS — 91% (Below Target)</option>
+        <option value="SV">SV — 88% (Below Target)</option>
+        <option value="TR">TR — 85% (Critical)</option>
+      </select>
+      <select id="sel-etype" style="flex:1;min-width:200px;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);color:var(--txt)">
+        <option value="start">Email 1 — Start of Month (HOD + POD Leads)</option>
+        <option value="mid">Email 2 — Mid-Month Review</option>
+        <option value="end">Email 3 — Month-End Closing</option>
+        <option value="alert">Email 4 — Escalation Alert</option>
+      </select>
+      <button onclick="genEmail()" style="padding:8px 20px;background:var(--blue);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer">Generate Email ↗</button>
+    </div>
+    <div class="email-box" id="email-out">Select a lead and email type, then click Generate...</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">VBA Remarks Engine — Live Simulation</div><div class="card-sub">Simulates the Excel button that generates full MIS commentary in &lt;1 minute</div></div>
+    <div style="display:flex;gap:8px;margin-bottom:4px">
+      <button onclick="genVBA()" style="padding:8px 20px;background:var(--navy);color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer">▶ Run VBA Remarks Engine</button>
+      <button onclick="clearVBA()" style="padding:8px 16px;background:transparent;color:var(--txt2);border:1px solid var(--border);border-radius:6px;font-size:12px;cursor:pointer">Clear</button>
+    </div>
+    <div class="vba-box" id="vba-out">Press "Run VBA Remarks Engine" to simulate the tool...</div>
+  </div>
+
+  <div class="insight"><strong>Architecture Note:</strong> The email engine runs on Google Apps Script (Code.gs) embedded in the Google Sheets framework. Recipient emails, CC designations and sender identity are stored once in a Config sheet and applied to every future cycle. The VBA tool runs inside Excel, reading the preliminary MIS dataset and applying business logic to generate standardised commentary. Neither system requires any external software, API keys or paid licences — both operate entirely within tools the team already had.</div>
+</section>
+
+</main>
+</div>
+<script>
+// ── NAVIGATION ───────────────────────────────────────────────────────
+const pages=['overview','ageing','eta','dso','simulator','automation'];
+function goTo(id){
+  pages.forEach(p=>{
+    document.getElementById('page-'+p).classList.toggle('active',p===id);
+  });
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.classList.toggle('active',n.getAttribute('onclick').includes("'"+id+"'"));
+  });
+  document.querySelectorAll('.mob-btn').forEach(b=>{
+    b.classList.toggle('active',b.getAttribute('onclick').includes("'"+id+"'"));
+  });
+  if(id==='dso')setTimeout(buildDSOCharts,50);
+  if(id==='simulator')setTimeout(()=>{runSim();},50);
+  if(id==='eta')setTimeout(buildETA,50);
+}
+
+// ── CHART DEFAULTS ───────────────────────────────────────────────────
+Chart.defaults.font={family:"'Segoe UI',system-ui,sans-serif",size:11};
+Chart.defaults.color='#4B5A7A';
+const GC='rgba(74,90,122,0.08)';
+const charts={};
+function mkC(id,type,labels,datasets,opts={}){
+  if(charts[id])charts[id].destroy();
+  const el=document.getElementById(id);if(!el)return;
+  charts[id]=new Chart(el,{type,data:{labels,datasets},options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:GC},ticks:{color:'#4B5A7A'}},y:{grid:{color:GC},ticks:{color:'#4B5A7A'}}},
+    ...opts
+  }});
+  return charts[id];
+}
+
+// ── PAGE 1 CHARTS ────────────────────────────────────────────────────
+mkC('c-ov-bar','bar',['Advertising','FMCG','D2C POD','Cashback','Govt/Telco'],[
+  {label:'Outstanding',data:[2.1,1.4,0.9,0.5,0.3],backgroundColor:['rgba(220,38,38,0.8)','rgba(217,119,6,0.8)','rgba(37,99,235,0.8)','rgba(37,99,235,0.6)','rgba(5,150,105,0.8)'],borderRadius:5},
+  {label:'Collected',data:[1.4,1.1,0.7,0.5,0.2],backgroundColor:'rgba(5,150,105,0.3)',borderRadius:5},
+],{plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:12,font:{size:10}}}},scales:{y:{ticks:{callback:v=>'₹'+v+'Cr'}}}});
+
+new Chart(document.getElementById('c-ov-donut'),{type:'doughnut',data:{
+  labels:['0–30d (28%)','31–90d (26%)','91–180d (20%)','>180d (26%)'],
+  datasets:[{data:[28,26,20,26],backgroundColor:['#059669','#2563EB','#D97706','#DC2626'],borderWidth:0,hoverOffset:6}]
+},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:10,font:{size:10}}}}}});
+
+mkC('c-ov-trend','line',['Oct\'25','Nov\'25','Dec\'25','Jan\'26','Feb\'26','Mar\'26'],[
+  {label:'ETA Committed',data:[2.8,3.1,2.5,2.9,2.6,2.1],borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,0.06)',tension:.35,pointRadius:4,fill:true,borderDash:[5,3]},
+  {label:'Actual Collected',data:[2.4,2.9,2.3,2.6,2.4,1.8],borderColor:'#059669',backgroundColor:'transparent',tension:.35,pointRadius:4},
+  {label:'Outstanding (Close)',data:[4.8,4.5,4.7,4.4,4.7,4.1],borderColor:'#DC2626',backgroundColor:'transparent',tension:.35,pointRadius:4,borderDash:[8,4]},
+],{plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:12,font:{size:10}}}},scales:{y:{ticks:{callback:v=>'₹'+v}}}});
+
+// ── PAGE 2 CHARTS ────────────────────────────────────────────────────
+mkC('c-ag-mig','bar',['0–30d','31–90d','91–180d','>180d'],[
+  {label:"Feb'26",data:[1.42,1.24,1.01,1.31],backgroundColor:'rgba(37,99,235,0.3)',borderRadius:4},
+  {label:"Mar'26",data:[1.15,1.07,0.82,1.06],backgroundColor:'rgba(37,99,235,0.85)',borderRadius:4},
+],{plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:10,font:{size:10}}}},scales:{y:{ticks:{callback:v=>'₹'+v}}}});
+
+mkC('c-ag-lead','bar',['Yashika','Anand S.','Sumit V.','Deepinder','Shreya','Gurpreet'],[
+  {data:[26.4,10.2,7.1,1.4,2.3,1.4],
+   backgroundColor:['#DC2626','#D97706','#D97706','#059669','#2563EB','#059669'],borderRadius:5,indexAxis:'y'}
+],{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{callback:v=>'₹'+v+'Cr'}},y:{grid:{display:false}}}});
+
+// ── PAGE 3: ETA TABLE ────────────────────────────────────────────────
+const etaData=[
+  {lead:'AS',target:18.5,coll:19.2,pct:104,cls:'bg',status:'On Target',action:'Acknowledgement → HOD (auto-sent)'},
+  {lead:'SK',target:3.2,coll:3.2,pct:100,cls:'bg',status:'On Target',action:'Acknowledgement → HOD (auto-sent)'},
+  {lead:'AT',target:12.0,coll:11.5,pct:96,cls:'bb',status:'Near Target',action:'Standard review email (auto-sent)'},
+  {lead:'SS',target:7.1,coll:6.9,pct:97,cls:'bb',status:'Near Target',action:'Standard review email (auto-sent)'},
+  {lead:'DS',target:26.4,coll:24.0,pct:91,cls:'ba',status:'Below Target',action:'Escalation → HOD + Finance (auto-sent)'},
+  {lead:'SV',target:10.2,coll:9.0,pct:88,cls:'ba',status:'Below Target',action:'Escalation → HOD + Finance (auto-sent)'},
+  {lead:'TR',target:8.8,coll:7.5,pct:85,cls:'br',status:'Critical',action:'Immediate alert → HOD + L3 Manager (auto-sent)'},
+];
+function buildETA(){
+  const tbody=document.getElementById('eta-tbody');
+  tbody.innerHTML='';
+  etaData.forEach(r=>{
+    const pend=Math.max(0,r.target-r.coll).toFixed(1);
+    const barC=r.pct>=100?'#059669':r.pct>=95?'#2563EB':r.pct>=85?'#D97706':'#DC2626';
+    const tr=document.createElement('tr');tr.style.cursor='pointer';
+    tr.innerHTML=`<td><strong>${r.lead}</strong></td>
+      <td>₹${r.target}L</td><td>₹${r.coll}L</td>
+      <td style="color:${+pend>0?'#DC2626':'#059669'}">${+pend>0?'₹'+pend+'L':'—'}</td>
+      <td><strong style="color:${barC}">${r.pct}%</strong></td>
+      <td style="min-width:80px"><div class="pbar-wrap" style="width:100px"><div class="pbar-fill" style="width:${Math.min(r.pct,100)}%;background:${barC}"></div></div></td>
+      <td><span class="badge ${r.cls}">${r.status}</span></td>
+      <td style="font-size:11px;color:#4B5A7A">${r.action}</td>`;
+    tr.onclick=()=>showDetail(r);
+    tbody.appendChild(tr);
+  });
+
+  if(charts['c-eta-donut'])charts['c-eta-donut'].destroy();
+  new Chart(document.getElementById('c-eta-donut'),{type:'doughnut',data:{
+    labels:['On Target (≥100%)','Near Target (95–99%)','Below Target / Critical (<95%)'],
+    datasets:[{data:[2,2,3],backgroundColor:['#059669','#2563EB','#DC2626'],borderWidth:0,hoverOffset:4}]
+  },options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:10,font:{size:10}}}}}});
+
+  mkC('c-eta-bar','bar',etaData.map(r=>r.lead),[
+    {label:'ETA Target',data:etaData.map(r=>r.target),backgroundColor:'rgba(37,99,235,0.25)',borderRadius:4,indexAxis:'y'},
+    {label:'Collected',data:etaData.map(r=>r.coll),backgroundColor:etaData.map(r=>r.pct>=100?'#059669':r.pct>=95?'#2563EB':r.pct>=85?'#D97706':'#DC2626'),borderRadius:4,indexAxis:'y'},
+  ],{indexAxis:'y',plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:10,font:{size:10}}}},scales:{x:{ticks:{callback:v=>'₹'+v+'L'}},y:{grid:{display:false}}}});
+}
+buildETA();
+
+function showDetail(r){
+  const card=document.getElementById('eta-detail-card');
+  const col=r.pct>=100?'#059669':r.pct>=95?'#2563EB':r.pct>=85?'#D97706':'#DC2626';
+  card.innerHTML=`<div class="card-header"><div class="card-title">Lead ${r.lead} — Detail</div><div class="card-sub">${r.status} · ${r.pct}% achievement</div></div>
+    <div style="font-size:12px;color:var(--txt2);line-height:2;margin-top:4px">
+      ETA Target: <strong>₹${r.target}L</strong><br>
+      Collected: <strong style="color:${col}">₹${r.coll}L</strong><br>
+      Gap: <strong style="color:${col}">₹${Math.abs(r.target-r.coll).toFixed(1)}L</strong><br>
+      Status: <span class="badge ${r.cls}" style="font-size:11px">${r.status}</span><br><br>
+      <em style="color:#8A96B0">Automated action: ${r.action}</em>
+    </div>`;
+}
+
+// ── PAGE 4 DSO CHARTS ────────────────────────────────────────────────
+function buildDSOCharts(){
+  mkC('c-dso-trend','line',['Q1 FY26','Q2 FY26','Q3 FY26','Q4 FY26'],[
+    {label:'Advertising',data:[331,330,312,12],borderColor:'#DC2626',tension:.3,pointRadius:5,borderWidth:2},
+    {label:'Cashback',data:[34,16,31,24],borderColor:'#059669',tension:.3,pointRadius:5,borderDash:[4,3]},
+    {label:'Bus Operations',data:[23,36,15,18],borderColor:'#2563EB',tension:.3,pointRadius:5,borderDash:[8,4]},
+    {label:'PFT',data:[371,1728,0,42],borderColor:'#D97706',tension:.3,pointRadius:5,borderDash:[3,3]},
+  ],{plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:12,font:{size:10}}}},
+    scales:{y:{ticks:{callback:v=>v+'d'},grid:{color:GC}},x:{grid:{color:GC}}}});
+
+  mkC('c-dso-snap','bar',['Advertising','Cashback','Bus Ops','FMCG-N','FMCG-W','CDIT','Govt'],[
+    {data:[12,24,18,33,28,44,15],
+     backgroundColor:['#059669','#059669','#059669','#D97706','#2563EB','#DC2626','#059669'],
+     borderRadius:4,indexAxis:'y'}
+  ],{indexAxis:'y',plugins:{
+      legend:{display:false},
+      annotation:{annotations:{line1:{type:'line',xMin:30,xMax:30,borderColor:'#DC2626',borderWidth:2,borderDash:[4,4]}}}
+    },
+    scales:{x:{ticks:{callback:v=>v+'d'},grid:{color:GC}},y:{grid:{display:false}}}});
+
+  mkC('c-pdd-bar','bar',['<1yr','1–2yr','2–3yr','>3yr'],[
+    {label:'Legal Debtors',data:[0,70.8,100,100],backgroundColor:'rgba(220,38,38,0.75)',borderRadius:3},
+    {label:'Unbilled Dues',data:[1.8,24.1,72.2,72.2],backgroundColor:'rgba(217,119,6,0.75)',borderRadius:3},
+  ],{plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:10,font:{size:10}}}},
+    scales:{y:{ticks:{callback:v=>v+'%'},grid:{color:GC}},x:{grid:{display:false}}}});
+
+  if(charts['c-bubble'])charts['c-bubble'].destroy();
+  charts['c-bubble']=new Chart(document.getElementById('c-bubble'),{type:'bubble',data:{datasets:[
+    {label:'Advertising',data:[{x:12,y:46,r:18}],backgroundColor:'rgba(220,38,38,0.7)'},
+    {label:'FMCG',data:[{x:30,y:37,r:14}],backgroundColor:'rgba(217,119,6,0.7)'},
+    {label:'D2C',data:[{x:28,y:49,r:11}],backgroundColor:'rgba(217,119,6,0.5)'},
+    {label:'Cashback',data:[{x:24,y:64,r:8}],backgroundColor:'rgba(37,99,235,0.6)'},
+    {label:'Bus Ops',data:[{x:18,y:6,r:6}],backgroundColor:'rgba(5,150,105,0.7)'},
+    {label:'CDIT+BFSI',data:[{x:44,y:42,r:9}],backgroundColor:'rgba(220,38,38,0.5)'},
+    {label:'Govt',data:[{x:15,y:8,r:5}],backgroundColor:'rgba(5,150,105,0.5)'},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:true,position:'bottom',labels:{usePointStyle:true,padding:8,font:{size:10}}}},
+    scales:{
+      x:{title:{display:true,text:'DSO (days)',font:{size:10}},grid:{color:GC}},
+      y:{title:{display:true,text:'% book >90 days',font:{size:10}},grid:{color:GC}}
+    }}});
+}
+
+// ── PAGE 5: SIMULATOR ────────────────────────────────────────────────
+let simChart=null;
+function runSim(){
+  const dso=+document.getElementById('s-dso').value;
+  const bill=+document.getElementById('s-bill').value;
+  const coc=+document.getElementById('s-coc').value;
+  const pdd=+document.getElementById('s-pdd').value;
+  const coll=+document.getElementById('s-coll').value;
+  document.getElementById('sv-dso').textContent=dso+' days';
+  document.getElementById('sv-bill').textContent='₹'+bill.toFixed(1)+' Cr';
+  document.getElementById('sv-coc').textContent=coc.toFixed(1)+'%';
+  document.getElementById('sv-pdd').textContent=pdd+'%';
+  document.getElementById('sv-coll').textContent=coll+'%';
+  const freed=(bill/30)*dso;
+  const newDso=54-dso;
+  const saving=freed*coc/100;
+  const pddExp=4.1*pdd/100;
+  const coverage=(coll/100).toFixed(2);
+  const advImpact=((331-12)/30*bill*coc/100);
+  document.getElementById('out-freed').textContent='₹'+freed.toFixed(2)+' Cr';
+  document.getElementById('out-dso').textContent=newDso+' days';
+  document.getElementById('out-save').textContent='₹'+Math.round(saving*100)+'L/yr';
+  document.getElementById('out-pdd').textContent='₹'+pddExp.toFixed(2)+' Cr';
+  document.getElementById('out-cov').textContent=coverage+'×';
+  document.getElementById('out-adv').textContent='₹'+advImpact.toFixed(2)+' Cr';
+  if(simChart)simChart.destroy();
+  const el=document.getElementById('c-sim-bar');if(!el)return;
+  simChart=new Chart(el,{type:'bar',data:{
+    labels:['Baseline','After DSO reduction','WC freed'],
+    datasets:[{data:[4.1,(4.1-freed).toFixed(2),freed.toFixed(2)],
+      backgroundColor:['rgba(37,99,235,0.4)','rgba(5,150,105,0.8)','rgba(5,150,105,0.4)'],borderRadius:6}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{ticks:{callback:v=>'₹'+v+'Cr'},grid:{color:GC}},x:{grid:{display:false}}}}});
+}
+runSim();
+
+// ── PAGE 6: EMAIL ENGINE ─────────────────────────────────────────────
+const emails={
+  AS:{
+    start:`To: Anshul (HOD) · All POD Leads · Finance CC\nSubject: May Collections Dashboard — ETA Overview · Start of Month\n\nHi Anshul,\n\nPlease find below the ETA payments from all POD leads for May and their analysis against the last 3 months' average billing.\n\n► AS has submitted total ETA of ₹18.5L against a 3-month average billing of ₹15.1L — coverage: 122%. Strong position.\n\nOverall team: 2 leads On Target · 2 Near Target · 3 require follow-up (auto-flagged below).\n\nKindly review and flag leads where commitments need to be strengthened.\n\n— Collections Team  [auto-generated · Config sheet · May'26]`,
+    mid:`To: AS\nSubject: Mid-Month Review — May Collections ✓\n\nHi AS,\n\nMid-month check-in: You have collected ₹19.2L vs ₹18.5L target — 104% achievement. Excellent!\n\nNo pending accounts. You are tracking above target for the month.\n\n— Collections Team  [auto-generated · 15 May'26]`,
+    end:`To: Anshul (HOD) · Finance · All Stakeholders\nSubject: May Collections Closing — All Stakeholders\n\nDear All,\n\nMay collections are now closed.\n\nAS: ₹19.2L collected vs ₹18.5L ETA — 104% ✓  ON TARGET\nNo carry-forward. Clean close.\n\n— Collections Team  [auto-generated · Month-End Closing]`,
+    alert:`To: Anshul (HOD) · Finance\nSubject: ✓ Target Achieved — AS May Collections\n\nHi Anshul,\n\nAS has met their May collection target (104% — ₹19.2L vs ₹18.5L).\nNo action required. Flagging for recognition in team review.\n\n— Collections Team  [auto-generated]`
+  },
+  DS:{
+    start:`To: Anshul (HOD) · All POD Leads · Finance CC\nSubject: May Collections Dashboard — ETA Overview · Start of Month\n\nHi Anshul,\n\n► DS has submitted total ETA of ₹26.4L — the largest commitment this cycle.\nAgainst 3M avg billing: coverage requires monitoring.\n\nKindly review DS's account list and flag where commitments need strengthening.\n\n— Collections Team  [auto-generated · Config sheet · May'26]`,
+    mid:`To: DS\nSubject: ⚠ Mid-Month Review — May Collections · Action Required\n\nHi DS,\n\nMid-month: ₹24.0L collected vs ₹26.4L target — 91% achievement.\n\n▲ Pending (2 accounts): ₹2.4L still to collect.\n   · Customer A — ₹1.4L  (61-day balance)\n   · Customer B — ₹1.0L  (awaiting TDS certificate)\n\nPlease confirm updated ETAs for these accounts by EOD Friday.\n\n— Collections Team  [auto-generated · 15 May'26]`,
+    end:`To: Anshul (HOD) · Finance\nSubject: ⚠ Below Target — DS May Collections · Carry-Forward\n\nDear Anshul,\n\nDS closed May at 91%. ₹2.4L remains outstanding.\n\nPending accounts:\n  · Customer A — ₹1.4L (now 91-day — approaching PDD threshold)\n  · Customer B — ₹1.0L (TDS dispute ongoing)\n\nCarry-forward recorded to June ETA. Please agenda for Monday governance call.\n\n— Collections Team  [auto-generated · Month-End Closing]`,
+    alert:`To: Anshul (HOD) · Finance\nSubject: ⚠ Escalation — DS 91% · Two Accounts Pending\n\nHi Anshul,\n\nDS is at 91% — below 95% threshold. ₹2.4L pending across 2 accounts.\n\nCustomer A (₹1.4L) is approaching the 91-day mark — PDD provisioning risk in 89 days.\nRecommend direct manager contact with customer this week.\n\n— Collections Team  [auto-generated]`
+  },
+  TR:{
+    start:`To: Anshul (HOD) · All POD Leads · Finance CC\nSubject: May Collections Dashboard — ETA Overview · Start of Month\n\nHi Anshul,\n\n► TR has submitted ETA of ₹8.8L. Historical underperformance flagged — tracking closely this cycle.\n\n— Collections Team  [auto-generated · Config sheet · May'26]`,
+    mid:`To: TR\nSubject: 🔴 Mid-Month Review — May Collections · URGENT\n\nHi TR,\n\nMid-month: ₹7.5L collected vs ₹8.8L target — 85% achievement.\n\n▲ Pending (1 account): ₹1.3L\n   · Intelliglobe Travel Tech Pvt Ltd — outstanding since Feb'26 (91+ days)\n\nThis account is approaching the PDD provisioning threshold (ECL 24.1% at 1–2yr band).\nImmediate escalation required. Please confirm customer contact has been made.\n\n— Collections Team  [auto-generated · 15 May'26]`,
+    end:`To: Anshul (HOD) · Finance · Level 3 Manager\nSubject: 🔴 CRITICAL — TR 85% · Legal Review Recommended\n\nDear All,\n\nTR closed May at 85%. ₹1.3L remains — Intelliglobe Travel Tech (91+ days outstanding).\n\nThis account is now inside the 1–2yr PDD band (ECL: 24.1% — ₹31,530 provision implied).\nIf unresolved by Aug'26, ECL rate increases to 72.2%.\n\nAction recommended: Legal notice / structured settlement discussion within 5 working days.\n\n— Collections Team  [auto-generated · Month-End Closing]`,
+    alert:`To: Anshul (HOD) · Finance · Level 3 Manager\nSubject: 🔴 CRITICAL ALERT — TR 85% · PDD Risk · Immediate Action\n\nURGENT: TR at 85%. Intelliglobe Travel Tech ₹1.3L — 91+ days — entering provisioning band.\n\nPDD exposure if unresolved: ₹31,530 (ECL 24.1%). Escalates to ₹93,860 at 2yr mark.\n\nRecommend: Direct legal communication within 5 working days.\n\n— Collections Team  [auto-generated]`
+  },
+  AT:{start:`To: Anshul + POD Leads\nSubject: May Collections Dashboard — ETA Overview\n\nHi Anshul,\n\n► AT: ₹12.0L ETA submitted. On track — coverage healthy.\n\n— Collections Team  [auto-generated]`,
+    mid:`To: AT\nSubject: Mid-Month Review — May Collections\n\nHi AT,\n\nMid-month: ₹11.5L of ₹12.0L collected — 96% achievement. Near target, strong performance.\n\n▲ Pending: ₹0.5L — one account. Please confirm ETA.\n\n— Collections Team  [auto-generated]`,
+    end:`To: Anshul · Finance\nSubject: Near Target — AT May Collections\n\nAT closed at 96%. ₹0.5L pending — minor carry-forward. No escalation required.\n\n— Collections Team  [auto-generated]`,
+    alert:`To: Anshul\nSubject: AT 96% — Near Target · No Action Required\n\nAT at 96% — within acceptable range. Monitoring only.\n\n— Collections Team  [auto-generated]`},
+  SS:{start:`To: Anshul + POD Leads\nSubject: May Collections Dashboard — ETA Overview\n\nSS: ₹7.1L ETA · On track.\n— Collections Team [auto-generated]`,
+    mid:`To: SS\nSubject: Mid-Month Review — May\n\nSS: ₹6.9L of ₹7.1L collected — 97%. Excellent.\n— Collections Team [auto-generated]`,
+    end:`To: Anshul\nSubject: Near Target — SS May\n\nSS: 97% — ₹0.2L minor pending. No action.\n— Collections Team [auto-generated]`,
+    alert:`SS 97% — near target. No escalation.\n— Collections Team [auto-generated]`},
+  SV:{start:`To: Anshul + POD Leads\nSubject: May Collections Dashboard\n\nSV: ₹10.2L ETA submitted. Monitoring — below-target history.\n— Collections Team [auto-generated]`,
+    mid:`To: SV\nSubject: ⚠ Mid-Month Review — May · Action Required\n\nSV: ₹9.0L of ₹10.2L — 88%. ₹1.2L pending. Please update ETA for pending accounts by Friday.\n— Collections Team [auto-generated]`,
+    end:`To: Anshul · Finance\nSubject: ⚠ Below Target — SV May\n\nSV: 88%. ₹1.2L carry-forward to June. HOD review recommended.\n— Collections Team [auto-generated]`,
+    alert:`To: Anshul · Finance\nSubject: ⚠ Escalation — SV 88%\n\nSV below 95% threshold. ₹1.2L pending. Escalation email dispatched.\n— Collections Team [auto-generated]`},
+  SK:{start:`To: Anshul + POD Leads\nSubject: May Collections Dashboard\n\nSK: ₹3.2L ETA · Full target met. ✓\n— Collections Team [auto-generated]`,
+    mid:`To: SK\nSubject: Mid-Month Review — May ✓\n\nSK: ₹3.2L of ₹3.2L — 100%. Excellent!\n— Collections Team [auto-generated]`,
+    end:`To: Anshul · Finance\nSubject: ✓ On Target — SK May\n\nSK: 100%. Clean close. No carry-forward.\n— Collections Team [auto-generated]`,
+    alert:`SK 100% — target achieved. No action.\n— Collections Team [auto-generated]`}
+};
+
+function genEmail(){
+  const lead=document.getElementById('sel-lead').value;
+  const type=document.getElementById('sel-etype').value;
+  const out=document.getElementById('email-out');
+  const text=(emails[lead]&&emails[lead][type])||'Template generating...';
+  out.innerHTML='';
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i<text.length){out.textContent+=text[i++];}
+    else clearInterval(iv);
+  },6);
+}
+
+const vbaScript=`[VBA Remarks Engine v2.1 — Initialising...]
+[Reading dataset: Apr'26 MIS · Preliminary]
+[Processing 8 portfolios...]
+
+═══ Portfolio: Advertising ═══
+► More than 90 Days: GroupM -₹4.91 Cr (ETA-2.57Cr Apr'26),
+  Interactive Avenues -₹0.40 Cr (ETA Apr'26)
+► Less than 90 Days: Unbilled (ETA Apr'26)
+[Written to cell Y4 ✓]
+
+═══ Portfolio: FMCG North POD ═══
+► More than 90 Days: MH DIGIPR -₹3.54 Cr (No ETA),
+  K SWAMY -₹0.38 Cr (ETA-0.38Cr Apr), MP-DIPR -₹0.08 Cr
+► Less than 90 Days: DAVP -₹1.27 Cr (ETA May), Yes Bank ₹0.09 Cr (ETA Apr'26)
+[Written to cell Y5 ✓]
+
+═══ Portfolio: D2C POD ═══
+► More than 90 Days: Junglee Games -₹0.47 Cr (No ETA),
+  PLUG IN DIGITAL -₹0.14 Cr (ETA-0.14 Cr Apr)
+► Less than 90 Days: Unbilled (ETA Apr'26)
+[Written to cell Y6 ✓]
+
+═══ Portfolio: FMCG West POD ═══
+► More than 90 Days: UK-DIPR -₹0.13 Cr (ETA-0.08 Cr May)
+► Less than 90 Days: More Retail -₹0.11 Cr (ETA Apr'26)
+[Written to cell Y7 ✓]
+
+═══ Portfolio: CDIT + BFSI ═══
+► More than 90 Days: MCD-DIRECTORATE -₹0.23 Cr (ETA-0.23 Cr May)
+► Less than 90 Days: Unbilled (ETA Apr'26)
+[Written to cell Y8 ✓]
+
+═══ Portfolio: Cashback ═══
+► Less than 90 Days: SWAMY -₹0.38 Cr (ETA Apr)
+[Written to cell Y9 ✓]
+
+═══ Portfolio: Bus Operations ═══
+► No overdue accounts above 90 days.
+[Written to cell Y10 ✓]
+
+═══ Portfolio: Govt & Telco ═══
+► Less than 90 Days: DAVP carry-forward ₹0.09 Cr
+[Written to cell Y11 ✓]
+
+═══════════════════════════════
+[All 8 portfolios processed ✓]
+[Remarks written to MIS cells Y4:Y11]
+[Total elapsed time: 00:00:53]
+[Status: COMPLETE — 4 hours → 53 seconds]
+═══════════════════════════════`;
+
+function genVBA(){
+  const out=document.getElementById('vba-out');
+  out.textContent='';
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i<vbaScript.length){
+      out.textContent+=vbaScript[i++];
+      out.scrollTop=out.scrollHeight;
+    } else {
+      out.style.color='#86EFAC';
+      clearInterval(iv);
+    }
+  },10);
+}
+function clearVBA(){
+  document.getElementById('vba-out').textContent='Press "Run VBA Remarks Engine" to simulate the tool...';
+  document.getElementById('vba-out').style.color='';
+}
+</script>
+</body>
+</html>
